@@ -1,0 +1,36 @@
+# Hardened L3 firewall for pure-bridge ZWRT ONT.
+# Hardware L2 bridge acceleration is handled natively by ZX279133 NPU PPU D-13 v2
+# (independent of fw4 L3 flow_offloading); disable L3 flow_offloading/fullcone
+# to avoid unnecessary conntrack overhead.
+
+config defaults
+	option syn_flood '1'
+	option input 'DROP'
+	option output 'ACCEPT'
+	option forward 'DROP'
+	option flow_offloading '0'
+	option flow_offloading_hw '0'
+	option fullcone '0'
+	option fullcone6 '0'
+
+config zone
+	option name 'lan'
+	list network 'lan'
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'DROP'
+
+config zone
+	option name 'wan'
+	list device 'br-wan'
+	list device 'br-iptv'
+	option input 'DROP'
+	option output 'DROP'
+	option forward 'DROP'
+	option masq '0'
+	option mtu_fix '0'
+
+config include 'zx279133_wan_ports'
+	option type 'script'
+	option path '/usr/share/zx279133/fw4-wan-ports.sh'
+	option fw4_compatible '1'

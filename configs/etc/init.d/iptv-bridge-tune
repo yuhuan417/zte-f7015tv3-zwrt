@@ -1,0 +1,34 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Persist br-iptv anti-FDB-drift, isolated=1, and mrouter tuning on cold boot.
+START=95
+STOP=15
+
+tune_iptv_ports() {
+	if [ -d /sys/class/net/pon.4000/brport ]; then
+		echo 0 > /sys/class/net/pon.4000/brport/learning
+		echo 0 > /sys/class/net/pon.4000/brport/unicast_flood
+		echo 0 > /sys/class/net/pon.4000/brport/multicast_flood
+		echo 0 > /sys/class/net/pon.4000/brport/multicast_router
+		echo 1 > /sys/class/net/pon.4000/brport/isolated
+		# Flush any dynamic FDB learned on downstream-only VLAN 4000
+		if command -v bridge >/dev/null 2>&1; then
+			bridge fdb show dev pon.4000 2>/dev/null | awk '!/permanent/{print $1}' | while read mac; do
+				[ -n "$mac" ] && bridge fdb del "$mac" dev pon.4000 master 2>/dev/null || true
+			done
+		fi
+	fi
+
+	if [ -d /sys/class/net/pon.3964/brport ]; then
+		echo 2 > /sys/class/net/pon.3964/brport/multicast_router
+		echo 1 > /sys/class/net/pon.3964/brport/isolated
+	fi
+
+	if [ -d /sys/class/net/lan1.20/brport ]; then
+		echo 1 > /sys/class/net/lan1.20/brport/multicast_fast_leave
+	fi
+}
+
+start() {
+	tune_iptv_ports
+}

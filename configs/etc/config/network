@@ -1,0 +1,101 @@
+# Template /etc/config/network for ZTE ZXHN F7015TV3 (ZWRT, single-cable lan1)
+# Replace:
+#   <YOUR_PON_MAC>    - ISP-registered ONU MAC (e.g. aa:bb:cc:dd:ee:04)
+#   <YOUR_BR_LAN_MAC> - Locally-administered MAC distinct from PON MAC (e.g. aa:bb:cc:dd:ee:05)
+#   <ONT_MGMT_IP>     - Static ONT management IP (e.g. 192.168.1.11)
+# Adjust VLAN IDs (10/20 and 3961/3964/4000) to match your switch and ISP.
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	list ipaddr '127.0.0.1/8'
+
+config globals 'globals'
+	option packet_steering '0'
+
+config device 'pon_dev'
+	option name 'pon'
+	option macaddr '<YOUR_PON_MAC>'
+	option ipv6 '0'
+
+config device 'br_lan_dev'
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'lan1'
+	list ports 'lan2'
+	list ports 'lan3'
+	list ports 'lan4'
+	option macaddr '<YOUR_BR_LAN_MAC>'
+	option vlan_filtering '0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '<ONT_MGMT_IP>'
+	option netmask '255.255.255.0'
+	option gateway '192.168.1.1'
+	list dns '192.168.1.1'
+	option auto '1'
+
+config device 'pon3961'
+	option name 'pon.3961'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '3961'
+	option ipv6 '0'
+
+config device 'pon3964'
+	option name 'pon.3964'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '3964'
+	option ipv6 '0'
+
+config device 'pon4000'
+	option name 'pon.4000'
+	option type '8021q'
+	option ifname 'pon'
+	option vid '4000'
+	option ipv6 '0'
+
+config device 'lan1v10'
+	option name 'lan1.10'
+	option type '8021q'
+	option ifname 'lan1'
+	option vid '10'
+	option ipv6 '0'
+
+config device 'lan1v20'
+	option name 'lan1.20'
+	option type '8021q'
+	option ifname 'lan1'
+	option vid '20'
+	option ipv6 '0'
+
+config device 'wandev'
+	option name 'br-wan'
+	option type 'bridge'
+	option vlan_filtering '0'
+	option bridge_empty '1'
+	list ports 'lan1.10'
+	list ports 'pon.3961'
+	option ipv6 '0'
+
+config interface 'wan'
+	option device 'br-wan'
+	option proto 'none'
+
+config device 'iptvdev'
+	option name 'br-iptv'
+	option type 'bridge'
+	option vlan_filtering '0'
+	option bridge_empty '1'
+	option igmp_snooping '1'
+	list ports 'lan1.20'
+	list ports 'pon.3964'
+	list ports 'pon.4000'
+	option ipv6 '0'
+
+config interface 'iptv'
+	option device 'br-iptv'
+	option proto 'none'

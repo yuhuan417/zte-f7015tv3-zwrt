@@ -1,0 +1,16 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Load the PON ingress guard after the firewall so the ruleset survives reloads.
+START=22
+
+start() {
+	nft delete table bridge pon_guard 2>/dev/null || true
+	nft -f /etc/pon-ssh-guard.nft || logger -t pon-guard "failed to load /etc/pon-ssh-guard.nft"
+}
+
+stop() {
+	nft delete table bridge pon_guard 2>/dev/null || true
+}
+
+reload() { start; }
+boot() { start; }

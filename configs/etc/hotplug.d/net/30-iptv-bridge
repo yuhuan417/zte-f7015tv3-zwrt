@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Re-apply br-iptv anti-FDB-drift, isolated=1, and IGMP snooping flags when bridge ports appear.
+[ "$ACTION" = "add" ] || [ "$ACTION" = "move" ] || exit 0
+
+case "$INTERFACE" in
+	pon.4000)
+		if [ -d /sys/class/net/pon.4000/brport ]; then
+			echo 0 > /sys/class/net/pon.4000/brport/learning
+			echo 0 > /sys/class/net/pon.4000/brport/unicast_flood
+			echo 0 > /sys/class/net/pon.4000/brport/multicast_flood
+			echo 0 > /sys/class/net/pon.4000/brport/multicast_router
+			echo 1 > /sys/class/net/pon.4000/brport/isolated
+		fi
+		;;
+	pon.3964)
+		if [ -d /sys/class/net/pon.3964/brport ]; then
+			echo 2 > /sys/class/net/pon.3964/brport/multicast_router
+			echo 1 > /sys/class/net/pon.3964/brport/isolated
+		fi
+		;;
+	lan1.20)
+		if [ -d /sys/class/net/lan1.20/brport ]; then
+			echo 1 > /sys/class/net/lan1.20/brport/multicast_fast_leave
+		fi
+		;;
+esac

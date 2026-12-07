@@ -1,0 +1,15 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 2, June 1991
+
+ Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
+ 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+This repository (including the Linux kernel patch for zx279133-offload-api.c,
+OpenWrt init/hotplug scripts, and configuration templates) is licensed
+under the GNU General Public License, version 2 only (SPDX: GPL-2.0-only),
+to maintain compatibility with the Linux kernel and OpenWrt/ZWRT.
+
+See https://www.gnu.org/licenses/old-licenses/gpl-2.0.html for the
+full license text.

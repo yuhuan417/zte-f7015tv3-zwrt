@@ -1,0 +1,89 @@
+From: Huan Yu <huan.yu@gmail.com>
+Subject: [PATCH] net: zte: zx279133: allow BR_ISOLATED on PON bridge ports in D-13 v2
+
+Dual-VLAN IPTV bridges (e.g. lan1.20 + pon.3964 unicast + pon.4000 multicast)
+commonly mark both PON VLAN subinterfaces with BR_ISOLATED (isolated=1) so the
+Linux bridge natively forbids PON-to-PON forwarding between pon.3964 and
+pon.4000 without relying solely on netfilter hooks.
+
+Previously, zx279133_l2br_discover_unfiltered(),
+zx279133_l2br_discover_vlan_filtered(), zx279133_nppt_l2br_resolve_port(), and
+zx279133_nppt_l2br_observe_skb() rejected any PON bridge port carrying
+BR_ISOLATED with ZX279133_L2BR_REJ_PON_PORT_INVALID.
+
+This check is unnecessarily strict for PON ports because:
+ 1. Every LAN and Wi-Fi port admitted into an offloaded L2 bridge slot is
+    already guaranteed to have BR_ISOLATED == 0, so PON <-> LAN/Wi-Fi
+    forwarding always connects an isolated port with a non-isolated port
+    (permitted by Linux br_forward.c:should_deliver()).
+ 2. PPU D-13 v2 / D-13u microcode never forwards PON -> PON hairpins in
+    hardware (iswanport always punts to the CPU), where Linux natively
+    enforces BR_ISOLATED between pon.3964 and pon.4000.
+ 3. Multicast-only PON ports (mcast_pon_ifindex, e.g. pon.4000 with
+    learning=0) remain on the CPU IGMP snooping slowpath.
+
+Allow BR_ISOLATED on PON bridge ports (both unicast and multicast PON ports)
+while continuing to exclude isolated LAN and Wi-Fi ports.
+
+--- a/drivers/net/ethernet/zte/zx279133-offload-api.c
++++ b/drivers/net/ethernet/zte/zx279133-offload-api.c
+@@ -1820,9 +1820,8 @@ static void zx279133_l2br_discover_unfil
+ 			struct zte_pon_l2br_port_info pinfo = {};
+ 
+ 			saw_pon = true;
+-			if (!netif_running(sl) ||
+-			    !br_port_flag_is_set(sl, BR_LEARNING) ||
+-			    br_port_flag_is_set(sl, BR_ISOLATED)) {
++			if (!netif_running(sl) ||
++			    !br_port_flag_is_set(sl, BR_LEARNING)) {
+ 				rej = ZX279133_L2BR_REJ_PON_PORT_INVALID;
+ 				break;
+ 			}
+@@ -1852,8 +1851,7 @@ static void zx279133_l2br_discover_unfil
+ 			saw_pon = true;
+ 			detail_vid = v;
+ 			if (vlan_dev_vlan_proto(sl) != htons(ETH_P_8021Q) ||
+-			    v < 1 || v >= VLAN_VID_MASK || !netif_running(sl) ||
+-			    br_port_flag_is_set(sl, BR_ISOLATED)) {
++			    v < 1 || v >= VLAN_VID_MASK || !netif_running(sl)) {
+ 				rej = ZX279133_L2BR_REJ_PON_PORT_INVALID;
+ 				break;
+ 			}
+@@ -2069,8 +2067,7 @@ static void zx279133_l2br_discover_vlan_
+ 				struct zte_pon_l2br_port_info pinfo = {};
+ 				int hret;
+ 
+-				if (!netif_running(sl) ||
+-				    br_port_flag_is_set(sl, BR_ISOLATED)) {
++				if (!netif_running(sl)) {
+ 					rej = ZX279133_L2BR_REJ_PON_PORT_INVALID;
+ 					break;
+ 				}
+@@ -2141,7 +2138,6 @@ static void zx279133_l2br_discover_vlan_
+ 
+ 				detail_vid = v;
+ 				if (!netif_running(sl) ||
+-				    br_port_flag_is_set(sl, BR_ISOLATED) ||
+ 				    vlan_dev_vlan_proto(sl) != htons(ETH_P_8021Q) ||
+ 				    v < 1 || v >= VLAN_VID_MASK ||
+ 				    flags != (BRIDGE_VLAN_INFO_PVID |
+@@ -2852,7 +2848,8 @@ bool zx279133_nppt_l2br_resolve_port(str
+ 	rcu_read_lock();
+ 	dev = dev_get_by_index_rcu(&init_net, port_ifindex);
+ 	if (!dev || !netif_running(dev) || !netif_carrier_ok(dev) ||
+-	    br_port_flag_is_set(dev, BR_ISOLATED) ||
++	    (!(snap.has_pon && port_ifindex == snap.pon_ifindex) &&
++	     br_port_flag_is_set(dev, BR_ISOLATED)) ||
+ 	    br_port_get_stp_state_rcu(dev) != BR_STATE_FORWARDING ||
+ 	    (!allow_nolearn && !br_port_flag_is_set(dev, BR_LEARNING)))
+ 		goto out_rcu;
+@@ -3117,7 +3114,8 @@ void zx279133_nppt_l2br_observe_skb(stru
+ 								 snap.br_vid);
+ 			if (!port_dev || !netif_running(port_dev) ||
+ 			    !netif_carrier_ok(port_dev) ||
+-			    br_port_flag_is_set(port_dev, BR_ISOLATED) ||
++			    (!(snap.has_pon && port_dev->ifindex == snap.pon_ifindex) &&
++			     br_port_flag_is_set(port_dev, BR_ISOLATED)) ||
+ 			    !br_port_flag_is_set(port_dev, BR_LEARNING))
+ 				continue;
+ 			if (snap.has_pon &&

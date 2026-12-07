@@ -1,0 +1,18 @@
+# Isolate PON VLANs from the ONT local stack and from each other:
+# - local_in:    block all traffic from PON VLANs to the ONT host
+# - local_out:   block all traffic from the ONT host to PON VLANs
+# - pon_isolate: block forwarding between pon.3964 and pon.4000 inside br-iptv
+table bridge pon_guard {
+	chain local_in {
+		type filter hook input priority -300; policy accept;
+		iifname { "pon.3961", "pon.3964", "pon.4000" } counter drop
+	}
+	chain local_out {
+		type filter hook output priority -300; policy accept;
+		oifname { "pon.3961", "pon.3964", "pon.4000" } counter drop
+	}
+	chain pon_isolate {
+		type filter hook forward priority -300; policy accept;
+		iifname { "pon.3964", "pon.4000" } oifname { "pon.3964", "pon.4000" } counter drop
+	}
+}

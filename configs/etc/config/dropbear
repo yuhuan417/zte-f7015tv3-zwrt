@@ -1,0 +1,11 @@
+# Note: Interface='lan' is intentionally omitted so `/etc/init.d/network reload`
+# never terminates dropbear. WAN/IPTV bridges carry no IP address and are blocked
+# by both L2 bridge pon_guard and L3 fw4 (policy drop).
+
+config dropbear 'main'
+	option enable '1'
+	option PasswordAuth 'on'
+	option RootPasswordAuth 'on'
+	option Port '22'
+	option LocalPortForward 'off'
+	option RemotePortForward 'off'
