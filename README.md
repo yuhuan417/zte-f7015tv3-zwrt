@@ -4,10 +4,12 @@
 
 与姊妹仓库 [`yuhuan417/nokia-xg040g-mf-ponwrt`](https://github.com/yuhuan417/nokia-xg040g-mf-ponwrt) 保持 **100% 交换机/路由器拓扑兼容**（单线 `lan1` 2.5G 承载 U1 管理 + T10 WAN + T20 IPTV），拔光纤与网线即可直接互换上线，下游设备零改动。
 
+> **仓库边界**：本仓库只包含与具体线路无关、可直接复用的机型工程内容——内核补丁、配置模板（`<YOUR_...>` 占位符）、运行脚本、拓扑与刷机文档。真机实配值（运营商登记 ONU MAC、管理 IP、割接记录）与抓包、固件备份等一次性产物不在此仓库。
+
 ## 核心特性
 
 - **原生 NPU PPU `D-13 v2` 全线速硬件二层卸载**：无需第三方外挂内核模块，ZWRT 原生支持单线 `lan1` 同时硬件卸载 `br-wan`（`lan1.10 ↔ pon.3961` 自动改写 VLAN）、`br-iptv`（`lan1.20 ↔ pon.3964` 单播自动改写 VLAN + `pon.4000` 组播 IGMP Snooping 软桥）与 `br-lan`（3 座网桥全绿零 Reject，实测 CPU **95% idle / `0% sirq`**）。
-- **内核补丁修复 `BR_ISOLATED` 与 `D-13 v2` 冲突**：提供 [`patches/723-net-zx279133-l2br-pon-isolated.patch`](patches/723-net-zx279133-l2br-pon-isolated.patch)，在严格保持 Linux `BR_ISOLATED` 语义与 LAN/Wi-Fi 隔离限制的前提下，放行 PON 桥接端口的 `isolated=1`，彻底消除 `br-iptv: pon_port_invalid`，让双 VLAN IPTV 同时拥有**内核原生防回流隔离**与**单播硬件加速**。
+- **内核补丁修复 `BR_ISOLATED` 与 `D-13 v2` 冲突**：提供 [`patches/724-net-zx279133-l2br-pon-isolated.patch`](patches/724-net-zx279133-l2br-pon-isolated.patch)，在严格保持 Linux `BR_ISOLATED` 语义与 LAN/Wi-Fi 隔离限制的前提下，放行 PON 桥接端口的 `isolated=1`，彻底消除 `br-iptv: pon_port_invalid`，让双 VLAN IPTV 同时拥有**内核原生防回流隔离**与**单播硬件加速**。
 - **开箱即用 10G-EPON 10G/1G + CTC 3.0 OAM**：ZWRT 内置 `zte-pond` 原生支持 54 字节 CTC 3.0 ONU-SN、Triple Churning 与 MAC 克隆，无 95 秒踢下线问题（`dereg=0`、`eop_err=0`、`crc32=0`）。
 - **IPTV 零 FDB 污染 + 稳定直播/换台/点播**：持久化 `pon.4000`（`learning=0 uflood=0 mflood=0 mrouter=0 isolated=1`）、`pon.3964`（`mrouter=2 isolated=1`）与 `lan1.20`（`fast_leave=1`），解决运营商 IPTV 网关同 MAC 跨 VLAN 3964/4000 导致的 FDB 漂移。
 - **四层零暴露安全隔离**：PON / `br-wan` / `br-iptv` 零 IPv4/IPv6 + `nftables` `table bridge pon_guard` + 最小化 `fw4`（`policy drop`）+ 禁用 `odhcpd` & `dnsmasq` 仅监听 `lo`。
@@ -21,7 +23,7 @@
 ├── README.md                                       # 本指南（编译、刷机、部署与验收）
 ├── LICENSE                                         # GPL-2.0-only
 ├── patches/
-│   └── 723-net-zx279133-l2br-pon-isolated.patch    # 允许 PON 网桥端口带 BR_ISOLATED 进入 D-13 v2 硬件卸载
+│   └── 724-net-zx279133-l2br-pon-isolated.patch    # 允许 PON 网桥端口带 BR_ISOLATED 进入 D-13 v2 硬件卸载
 ├── configs/etc/                                    # 脱敏后的光猫完整配置模板
 │   ├── config/{pon,network,firewall,dhcp,dropbear}
 │   ├── init.d/{ponguard,iptv-bridge-tune}
@@ -55,7 +57,7 @@ cd ZWRT
 ./scripts/feeds install -a
 
 # 放入允许 PON 网桥端口带 BR_ISOLATED 的 D-13 v2 内核补丁
-cp /path/to/zte-f7015tv3-zwrt/patches/723-net-zx279133-l2br-pon-isolated.patch \
+cp /path/to/zte-f7015tv3-zwrt/patches/724-net-zx279133-l2br-pon-isolated.patch \
    target/linux/zte/patches-7.3/
 
 # 生成 zte_f7015tv3 单板配置（同时生成 initramfs.itb 与 squashfs-sysupgrade.bin）

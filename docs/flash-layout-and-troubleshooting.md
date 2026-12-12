@@ -78,7 +78,7 @@
 
 | 现象 | 排查命令与原因 | 解决方式 |
 | :--- | :--- | :--- |
-| **`br-iptv` 报 `pon_port_invalid`** | `cat /sys/kernel/debug/zx279133-l2br` | 确认固件已包含 [`723-net-zx279133-l2br-pon-isolated.patch`](../patches/723-net-zx279133-l2br-pon-isolated.patch) 且是通过 `sysupgrade` 写入 `/rom`（不能只放 `/overlay`） |
+| **`br-iptv` 报 `pon_port_invalid`** | `cat /sys/kernel/debug/zx279133-l2br` | 确认固件已包含 [`724-net-zx279133-l2br-pon-isolated.patch`](../patches/724-net-zx279133-l2br-pon-isolated.patch) 且是通过 `sysupgrade` 写入 `/rom`（不能只放 `/overlay`） |
 | **10G-EPON 无法注册或模式不对** | `zte-ponctl status` 核对 `PON Mode` 与 `mac` | 确认 `/etc/config/pon` 为 `mode='10gepon_asym'`、`/etc/config/network` 的 `pon` device `macaddr` 为联通登记 MAC |
 | **IPTV 能开机但无法换台/提示无法访问服务器** | 核对 `br-iptv` 各口 `brport` 标志、`bridge fdb show dev pon.4000` 与 `bridge -d mdb show` | 确认 `pon.4000` 为 `learning=0 isolated=1 mrouter=0` 且无动态 FDB，`pon.3964` 为 `mrouter=2 isolated=1` |
 | **交换机 VLAN 误配导致经 `lan1` 失联** | — | 电脑手设静态 `192.168.1.x/24` 直插光猫空置的 **`lan2` / `lan3` / `lan4`** 任一口即可登录管理 IP；另保留 TTL 串口兜底 |

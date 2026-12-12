@@ -39,7 +39,7 @@ reject[0] dev=br-iptv vf=0 br_vid=0 detail=3964 reason=pon_port_invalid
 3. **组播 PON 端口（`mcast_pon_ifindex`，如 `pon.4000`）不进硬件单播转发表**
    - `pon.4000` 仅将 VID `4000` 写入 `l2br_vlans` 防止 NPU 硬件过滤器提前丢包，数据包依然由 CPU IGMP Snooping 软桥按 `mdb` 精确转发给 `lan1.20`。
 
-因此，[`patches/723-net-zx279133-l2br-pon-isolated.patch`](../patches/723-net-zx279133-l2br-pon-isolated.patch) 仅对 PON 端口移除上述 6 处 `BR_ISOLATED` 限制、保持 LAN/Wi-Fi 端口原有检查不变，是完全忠实于 Linux 网桥语义的最小修复。
+因此，[`patches/724-net-zx279133-l2br-pon-isolated.patch`](../patches/724-net-zx279133-l2br-pon-isolated.patch) 仅对 PON 端口移除上述 6 处 `BR_ISOLATED` 限制、保持 LAN/Wi-Fi 端口原有检查不变，是完全忠实于 Linux 网桥语义的最小修复。
 
 ---
 
@@ -49,13 +49,13 @@ reject[0] dev=br-iptv vf=0 br_vid=0 detail=3964 reason=pon_port_invalid
 - **`[4.8s]`（preinit）**：`kmodloader` 从 `/etc/modules-boot.d/*` 直接加载了只读 SquashFS **`/rom/lib/modules/7.3.7/npu.ko`**；
 - **`[11.1s]`**：`mount_root` 才完成 `/overlay` 挂载。
 
-因此，如果只把新版 `npu.ko` 覆盖到 `/overlay/upper/lib/modules/7.3.7/npu.ko`，冷重启后实际运行的依然是 `/rom` 里的旧版模块。正确做法是应用补丁 `723` 后编译生成 `squashfs-sysupgrade.bin`，并将自定义脚本路径写入 `/etc/sysupgrade.conf`，执行一次保留配置的在线 `sysupgrade`（约 30 秒，无需 TTL），即可将补丁版 `npu.ko` 干净写入 `/rom`。
+因此，如果只把新版 `npu.ko` 覆盖到 `/overlay/upper/lib/modules/7.3.7/npu.ko`，冷重启后实际运行的依然是 `/rom` 里的旧版模块。正确做法是应用补丁 `724` 后编译生成 `squashfs-sysupgrade.bin`，并将自定义脚本路径写入 `/etc/sysupgrade.conf`，执行一次保留配置的在线 `sysupgrade`（约 30 秒，无需 TTL），即可将补丁版 `npu.ko` 干净写入 `/rom`。
 
 ---
 
 ## 4. 实机生效验证样本
 
-合入补丁 `723` 并接入北京联通 10G-EPON 光纤后，实机 `/sys/kernel/debug/zx279133-l2br` 输出如下（3 座网桥全绿零 Reject）：
+合入补丁 `724` 并接入北京联通 10G-EPON 光纤后，实机 `/sys/kernel/debug/zx279133-l2br` 输出如下（3 座网桥全绿零 Reject）：
 
 ```text
 ppu_armed=1 d13u_armed=0 vid_key_active=1 active_wan_port=6 active_count=3 pon_active_count=2 fdb_cache=23 fdb_hw=22
